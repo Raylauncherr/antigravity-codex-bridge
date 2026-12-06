@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Codex 控制台</title>
+<style>
+  :root {
+    --bg: var(--color-background-primary, #111318);
+    --card: var(--color-background-secondary, #1a1d25);
+    --card2: var(--color-background-tertiary, #232834);
+    --fg: var(--color-text-primary, #eef1f7);
+    --muted: var(--color-text-secondary, #9aa4b5);
+    --border: var(--color-border-primary, rgba(255,255,255,0.1));
+    --g-blue: #4285f4;
+    --g-red: #ea4335;
+    --g-yellow: #fbbc05;
+    --g-green: #34a853;
+    --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--font);
+    font-size: 13px; line-height: 1.5; padding: 18px 20px; max-width: 1140px; margin: 0 auto;
+  }
+  h1 { font-size: 19px; font-weight: 700; }
+  h2 { font-size: 14px; font-weight: 650; margin-bottom: 10px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+  .flex { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 15px 17px; margin-bottom: 14px;
+  }
+  .hero-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    background: linear-gradient(135deg, var(--card) 60%, rgba(66,133,244,0.12));
+  }
+  .orb-badge {
+    width: 58px; height: 58px; border-radius: 50%; padding: 3px; flex: none;
+    background: conic-gradient(var(--g-blue), var(--g-red), var(--g-yellow), var(--g-green), var(--g-blue));
+    display: grid; place-items: center;
+  }
+  .orb-badge img {
+    width: 52px; height: 52px; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--card); background: var(--card); display: block;
+  }
+  .standee-box {
+    width: 72px; height: 86px; border-radius: 12px; overflow: hidden;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    display: grid; place-items: center; flex: none;
+  }
+  .standee-box img { width: 100%; height: 100%; object-fit: contain; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab {
+    background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 999px; padding: 5px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--g-blue); border-color: var(--g-blue); color: #fff; }
+
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 14px; }
+  .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .bar-bg { height: 8px; border-radius: 999px; background: var(--card2); overflow: hidden; margin: 8px 0 5px; }
+  .bar-fill { height: 100%; border-radius: 999px; background: var(--g-green); transition: width 0.3s; }
+  .bar-fill.warn { background: var(--g-yellow); }
+  .bar-fill.err { background: var(--g-red); }
+
+  .vial { display: flex; height: 7px; border-radius: 999px; overflow: hidden; background: var(--card2); margin: 8px 0 4px; }
+  .v-cached { background: var(--g-green); }
+  .v-input { background: var(--g-blue); }
+  .v-output { background: var(--g-yellow); }
+
+  .chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 118px; padding-top: 12px; }
+  .col { display: grid; gap: 5px; justify-items: center; height: 100%; align-content: end; }
+  .col-bar-wrap { width: 100%; max-width: 34px; height: 80px; display: flex; align-items: flex-end; justify-content: center; }
+  .col-bar { width: 100%; border-radius: 6px 6px 2px 2px; background: var(--g-blue); min-height: 4px; transition: height 0.25s; }
+  .col-val { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .col-lbl { font-size: 11px; color: var(--muted); }
+
+  .btn {
+    background: var(--card2); color: var(--fg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 11px; font-size: 12px; cursor: pointer;
+  }
+  .btn.primary { background: var(--g-blue); border-color: var(--g-blue); color: #fff; }
+  .btn.danger { color: var(--g-red); }
+  .btn:hover { opacity: 0.88; }
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; background: var(--card2);
+  }
+  .badge.ok { color: var(--g-green); }
+  .badge.err { color: var(--g-red); }
+  .badge.blue { color: var(--g-blue); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+  input {
+    background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 8px; font-size: 12px;
+  }
+  .hist-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .hist-item:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(() => {
+  const MASCOT_ORB = "{{MASCOT_ORB_URI}}";
+  const MASCOT_STANDEE = "{{MASCOT_STANDEE_URI}}";
+
+  let nextId = 1;
+  const pending = new Map();
+  let telemetry = null;
+  let quota = null;
+  let modelsData = null;
+  let healthData = null;
+  let activeThreads = [];
+  let discovered = [];
+  let tab = "overview";
+  let chartMetric = "calls";
+  let statusMsg = "";
+
+  function applyHostContext(ctx) {
+    if (ctx && ctx.styles && ctx.styles.variables) {
+      for (const [k, v] of Object.entries(ctx.styles.variables)) {
+        document.documentElement.style.setProperty(k, String(v));
+      }
+    }
+  }
+
+  function sendReq(method, params) {
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      window.parent.postMessage({ jsonrpc: "2.0", id, method, params: params || {} }, "*");
+      setTimeout(() => {
+        if (pending.has(id)) { pending.delete(id); reject(new Error("timeout")); }
+      }, 20000);
+    });
+  }
+
+  window.addEventListener("message", (ev) => {
+    const msg = ev.data;
+    if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+    if (msg.id != null && !msg.method) {
+      const p = pending.get(msg.id);
+      if (p) {
+        pending.delete(msg.id);
+        if (msg.error) p.reject(new Error(msg.error.message || "RPC error"));
+        else p.resolve(msg.result);
+      }
+      return;
+    }
+    if (msg.method === "ping" && msg.id != null) {
+      window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+      return;
+    }
+    if (msg.method === "ui/notifications/host-context-changed") applyHostContext(msg.params);
+    if (msg.method === "ui/notifications/tool-result" && msg.params && msg.params.structuredContent) {
+      telemetry = msg.params.structuredContent;
+      if (telemetry.quota) quota = telemetry.quota;
+      render();
+    }
+  });
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  }
+
+  function fmtTok(n) {
+    n = Number(n || 0);
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+    return String(n);
+  }
+
+  function fmtReset(ts) {
+    if (!ts) return "";
+    const d = new Date(typeof ts === "number" && ts < 1e12 ? ts * 1000 : ts);
+    if (isNaN(d.getTime())) return String(ts);
+    return d.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function barCls(rem) { return rem <= 15 ? "err" : rem <= 35 ? "warn" : ""; }
+
+  function quotaCard(title, win) {
+    if (!win) {
+      return `<div class="card" style="margin:0"><div class="muted">${title}</div><div class="kpi-val">-</div><div class="muted">点击“刷新官方额度”获取</div></div>`;
+    }
+    const rem = win.remaining_percent;
+    return `
+      <div class="card" style="margin:0">
+        <div class="flex" style="justify-content:space-between"><span class="muted">${title}</span><span class="badge ok">剩余 ${rem}%</span></div>
+        <div class="bar-bg"><div class="bar-fill ${barCls(rem)}" style="width:${rem}%"></div></div>
+        <div class="muted">已用 ${win.used_percent}%${win.resets_at ? ` · 重置：${esc(fmtReset(win.resets_at))}` : ""}</div>
+      </div>`;
+  }
+
+  function renderVial(stats) {
+    const cached = Math.max(0, stats.cached_input_tokens || 0);
+    const input = Math.max(0, (stats.input_tokens || 0) - cached);
+    const output = Math.max(0, stats.output_tokens || 0);
+    const sum = cached + input + output || 1;
+    return `
+      <div class="vial" title="缓存 ${fmtTok(cached)} · 输入 ${fmtTok(input)} · 输出 ${fmtTok(output)}">
+        <div class="v-cached" style="width:${(cached/sum)*100}%"></div>
+        <div class="v-input" style="width:${(input/sum)*100}%"></div>
+        <div class="v-output" style="width:${(output/sum)*100}%"></div>
+      </div>
+      <div class="muted">缓存命中 ${stats.cache_hit_rate || 0}% · 输出 ${fmtTok(output)}</div>`;
+  }
+
+  function renderChart(days) {
+    if (!days || !days.length) return `<div class="muted">暂无近 7 天数据</div>`;
+    const vals = days.map(d => chartMetric === "calls" ? (d.calls || 0) : (d.tokens || 0));
+    const maxV = Math.max(1, ...vals);
+    return `
+      <div class="chart">
+        ${days.map((d, i) => {
+          const v = vals[i];
+          const h = Math.max(4, Math.round((v / maxV) * 76));
+          return `
+            <div class="col" title="${esc(d.date)} · ${d.calls} 次 · ${fmtTok(d.tokens)} tok">
+              <div class="col-val">${chartMetric === "calls" ? v : fmtTok(v)}</div>
+              <div class="col-bar-wrap"><div class="col-bar" style="height:${h}px"></div></div>
+              <div class="col-lbl">${esc(d.label)}</div>
+            </div>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function render() {
+    const app = document.getElementById("app");
+    const stats = (telemetry && telemetry.stats) || {
+      today_calls: 0, total_calls: 0, success_count: 0, failed_count: 0,
+      avg_duration_ms: 0, total_tokens: 0, cache_hit_rate: 0, daily_7d: [], by_model: [],
+    };
+    const sessions = (telemetry && telemetry.sessions) || [];
+    const history = (telemetry && telemetry.history) || [];
+    const rate = stats.total_calls ? Math.round((stats.success_count / stats.total_calls) * 100) : 100;
+
+    app.innerHTML = `
+      <div class="card hero-card">
+        <div class="flex" style="gap:14px">
+          <div class="orb-badge">
+            ${MASCOT_ORB ? `<img src="${MASCOT_ORB}" alt="Mascot Orb" />` : `<span style="font-size:24px">🐾</span>`}
+          </div>
+          <div>
+            <div class="flex">
+              <h1>我的本地 Codex 控制台</h1>
+              <span class="badge ok">纯本地 · 零反代</span>
+              ${quota && quota.plan_type ? `<span class="badge blue">${esc(quota.plan_type)}</span>` : ""}
+            </div>
+            <div class="muted" style="margin-top:3px">
+              official codex app-server --stdio · 多会话精准路由${statusMsg ? ` · ${esc(statusMsg)}` : ""}
+            </div>
+            <div class="flex" style="margin-top:8px">
+              <button class="btn primary" id="btnQuota">刷新官方额度</button>
+              <button class="btn" id="btnDiscover">扫描本机 Codex 会话</button>
+              <button class="btn" id="btnRefresh">刷新</button>
+            </div>
+          </div>
+        </div>
+        ${MASCOT_STANDEE ? `<div class="standee-box"><img src="${MASCOT_STANDEE}" alt="Mascot" /></div>` : ""}
+      </div>
+
+      <div class="tabs">
+        <button class="tab ${tab === "overview" ? "active" : ""}" data-tab="overview">额度与概览</button>
+        <button class="tab ${tab === "sessions" ? "active" : ""}" data-tab="sessions">多会话路由 (${sessions.length})</button>
+        <button class="tab ${tab === "system" ? "active" : ""}" data-tab="system">模型与健康</button>
+        <button class="tab ${tab === "history" ? "active" : ""}" data-tab="history">调用历史 (${history.length})</button>
+      </div>
+
+      ${tab === "overview" ? `
+        <div class="grid">
+          ${quotaCard("5 小时滚动额度", quota && quota.primary)}
+          ${quotaCard("每周额度", quota && quota.secondary)}
+          <div class="card" style="margin:0">
+            <div class="muted">调用统计（今日 / 累计）</div>
+            <div class="kpi-val">${stats.today_calls} / ${stats.total_calls}</div>
+            <div class="muted">成功率 ${rate}% · 平均 ${Math.round((stats.avg_duration_ms||0)/1000)}s</div>
+          </div>
+          <div class="card" style="margin:0">
+            <div class="muted">累计 Token 消耗</div>
+            <div class="kpi-val">${fmtTok(stats.total_tokens)}</div>
+            ${renderVial(stats)}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="flex" style="justify-content:space-between;margin-bottom:6px">
+            <h2 style="margin:0">近 7 天趋势</h2>
+            <div class="flex">
+              <button class="btn ${chartMetric === "calls" ? "primary" : ""}" id="mCalls">调用次数</button>
+              <button class="btn ${chartMetric === "tokens" ? "primary" : ""}" id="mTokens">Token 量</button>
+            </div>
+          </div>
+          ${renderChart(stats.daily_7d)}
+        </div>
+
+        ${(stats.by_model || []).length ? `
+          <div class="card">
+            <h2>模型用量分布</h2>
+            <table>
+              <thead><tr><th>模型</th><th>调用次数</th><th>成功 / 失败</th><th>累计 Token</th><th>平均耗时</th></tr></thead>
+              <tbody>
+                ${stats.by_model.map(m => `
+                  <tr>
+                    <td><b>${esc(m.model)}</b></td>
+                    <td>${m.calls}</td>
+                    <td><span style="color:var(--g-green)">${m.completed}</span> / <span style="color:var(--g-red)">${m.failed}</span></td>
+                    <td class="mono">${fmtTok(m.total_tokens)}</td>
+                    <td class="muted">${Math.round((m.avg_duration_ms||0)/1000)}s</td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>` : ""}
+      ` : ""}
+
+      ${tab === "sessions" ? `
+        <div class="card">
+          <div class="flex" style="justify-content:space-between;margin-bottom:8px">
+            <h2 style="margin:0">已绑定的命名会话路由</h2>
+            <button class="btn primary" id="btnDiscover2">扫描本机 Codex 历史会话</button>
+          </div>
+          ${sessions.length ? `
+            <table>
+              <thead><tr><th>会话别名</th><th>目录 / 备注</th><th>Thread ID</th><th>轮数</th><th>操作</th></tr></thead>
+              <tbody>
+                ${sessions.map(s => `
+                  <tr>
+                    <td><b>${esc(s.name)}</b></td>
+                    <td class="muted mono">${esc(s.cwd || s.role || "-")}</td>
+                    <td class="mono">${esc(s.thread_id)}</td>
+                    <td>${s.turn_count || 0}</td>
+                    <td><button class="btn danger unbind-btn" data-name="${esc(s.name)}">解绑</button></td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>` : `<div class="muted">暂无绑定会话。点击右上角“扫描本机 Codex 历史会话”可一键绑定已有会话为「工程推进」。</div>`}
+        </div>
+
+        ${discovered.length ? `
+          <div class="card">
+            <h2>本机 Codex 历史会话（一键绑定）</h2>
+            <table>
+              <thead><tr><th>标题 / 摘要</th><th>工作目录</th><th>Thread ID</th><th>绑定为</th></tr></thead>
+              <tbody>
+                ${discovered.map((t, i) => `
+                  <tr>
+                    <td><b>${esc(t.name || "未命名会话")}</b><div class="muted">${esc(t.preview || "")}</div></td>
+                    <td class="mono muted">${esc(t.cwd || "-")}</td>
+                    <td class="mono">${esc(t.thread_id)}</td>
+                    <td>
+                      <div class="flex">
+                        <input id="bindName_${i}" placeholder="如: 工程推进" value="${esc(t.bound_session_name || "")}" style="width:110px" />
+                        <button class="btn primary bind-btn" data-idx="${i}" data-tid="${esc(t.thread_id)}" data-cwd="${esc(t.cwd || "")}">绑定</button>
+                      </div>
+                    </td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>` : ""}
+      ` : ""}
+
+      ${tab === "system" ? `
+        <div class="card">
+          <div class="flex" style="justify-content:space-between;margin-bottom:8px">
+            <h2 style="margin:0">本地安全与协议自检</h2>
+            <div class="flex">
+              <button class="btn" id="btnHealth">重新体检</button>
+              <button class="btn danger" id="btnReset">重启底层 app-server</button>
+            </div>
+          </div>
+          ${healthData ? `
+            <div class="flex" style="margin-bottom:8px">
+              <span class="badge ${healthData.ok ? "ok" : "err"}">${healthData.ok ? "健康正常" : "异常"}</span>
+              <span class="badge">${esc(healthData.protocol)}</span>
+              <span class="badge ok">外网代理: 禁用</span>
+              <span class="badge ok">网络库: 零导入</span>
+            </div>
+            <div class="muted mono">Codex 路径：${esc(healthData.codex_exe || "-")}</div>
+            <div class="muted mono">本地数据目录：${esc(healthData.data_dir || "-")}</div>
+          ` : `<div class="muted">正在加载健康信息...</div>`}
+        </div>
+        <div class="card">
+          <h2>本机官方可用模型 (${modelsData ? (modelsData.models || []).length : 0})</h2>
+          ${modelsData && modelsData.models ? `
+            <table>
+              <thead><tr><th>模型 ID</th><th>默认思考强度</th><th>支持强度</th></tr></thead>
+              <tbody>
+                ${modelsData.models.map(m => `
+                  <tr>
+                    <td class="mono"><b>${esc(m.id)}</b>${m.is_configured_default ? ` <span class="badge ok">默认</span>` : ""}</td>
+                    <td>${esc(m.default_reasoning_effort || "-")}</td>
+                    <td class="muted">${esc((m.supported_reasoning_efforts || []).join(", "))}</td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>` : `<div class="muted">加载中...</div>`}
+        </div>
+      ` : ""}
+
+      ${tab === "history" ? `
+        <div class="card">
+          <div class="flex" style="justify-content:space-between;margin-bottom:8px">
+            <h2 style="margin:0">最近调用历史 (${history.length})</h2>
+            <button class="btn danger" id="btnClear">清空本地历史</button>
+          </div>
+          ${history.length ? history.slice(0, 40).map(r => `
+            <div class="hist-item">
+              <div class="flex" style="justify-content:space-between">
+                <div class="flex">
+                  <span class="badge ${r.status === "completed" ? "ok" : "err"}">${esc(r.status)}</span>
+                  <b>${esc(r.session_name ? `[${r.session_name}] ` : "")}${esc(r.tool)}</b>
+                  <span class="muted">${esc(r.model || "")} · ${esc(r.reasoning_effort || "")}</span>
+                </div>
+                <span class="muted">${esc(r.timestamp)} · ${Math.round((r.duration_ms || 0)/1000)}s${r.token_usage ? ` · ${fmtTok(r.token_usage.total_tokens)} tok` : ""}</span>
+              </div>
+              ${r.prompt_preview ? `<div class="muted" style="margin-top:4px">${esc(r.prompt_preview)}</div>` : ""}
+              ${r.error ? `<div style="color:var(--g-red);font-size:12px;margin-top:3px">${esc(r.error)}</div>` : ""}
+            </div>`).join("") : `<div class="muted">暂无调用历史。</div>`}
+        </div>
+      ` : ""}
+    `;
+
+    document.querySelectorAll(".tab").forEach(b => {
+      b.onclick = () => {
+        tab = b.dataset.tab;
+        render();
+        if (tab === "system" && !healthData) loadSystem();
+      };
+    });
+    const elCalls = document.getElementById("mCalls");
+    if (elCalls) elCalls.onclick = () => { chartMetric = "calls"; render(); };
+    const elTokens = document.getElementById("mTokens");
+    if (elTokens) elTokens.onclick = () => { chartMetric = "tokens"; render(); };
+    const bRefresh = document.getElementById("btnRefresh");
+    if (bRefresh) bRefresh.onclick = refreshAll;
+    const bQuota = document.getElementById("btnQuota");
+    if (bQuota) bQuota.onclick = () => refreshQuota(true);
+    const bDisc = document.getElementById("btnDiscover");
+    if (bDisc) bDisc.onclick = () => { tab = "sessions"; discoverThreads(); };
+    const bDisc2 = document.getElementById("btnDiscover2");
+    if (bDisc2) bDisc2.onclick = discoverThreads;
+    const bHealth = document.getElementById("btnHealth");
+    if (bHealth) bHealth.onclick = loadSystem;
+    const bReset = document.getElementById("btnReset");
+    if (bReset) bReset.onclick = async () => {
+      await sendReq("tools/call", { name: "codex_app_threads", arguments: { action: "reset" } });
+      statusMsg = "已重启底层 app-server";
+      await loadSystem();
+    };
+    const bClear = document.getElementById("btnClear");
+    if (bClear) bClear.onclick = async () => {
+      await sendReq("tools/call", { name: "codex_clear_telemetry", arguments: {} });
+      await refreshAll();
+    };
+    document.querySelectorAll(".unbind-btn").forEach(btn => {
+      btn.onclick = async () => {
+        await sendReq("tools/call", { name: "codex_app_sessions", arguments: { action: "unbind", session_name: btn.dataset.name } });
+        statusMsg = `已解绑「${btn.dataset.name}」`;
+        await refreshAll();
+      };
+    });
+    document.querySelectorAll(".bind-btn").forEach(btn => {
+      btn.onclick = async () => {
+        const input = document.getElementById("bindName_" + btn.dataset.idx);
+        const name = (input && input.value || "").trim();
+        if (!name) return;
+        await sendReq("tools/call", {
+          name: "codex_app_sessions",
+          arguments: { action: "bind", session_name: name, thread_id: btn.dataset.tid, cwd: btn.dataset.cwd },
+        });
+        statusMsg = `已绑定「${name}」`;
+        await refreshAll();
+      };
+    });
+  }
+
+  async function refreshQuota(force) {
+    try {
+      const res = await sendReq("tools/call", { name: "codex_app_quota", arguments: { force: Boolean(force) } });
+      if (res && res.structuredContent) { quota = res.structuredContent; render(); }
+    } catch (_) {}
+  }
+
+  async function loadSystem() {
+    try {
+      const [h, m] = await Promise.all([
+        sendReq("tools/call", { name: "codex_app_health", arguments: {} }),
+        sendReq("tools/call", { name: "codex_app_models", arguments: {} }),
+      ]);
+      if (h && h.structuredContent) healthData = h.structuredContent;
+      if (m && m.structuredContent) modelsData = m.structuredContent;
+      render();
+    } catch (_) {}
+  }
+
+  async function discoverThreads() {
+    statusMsg = "正在扫描本机 Codex 会话..."; render();
+    try {
+      const res = await sendReq("tools/call", { name: "codex_app_discover_threads", arguments: { limit: 20 } });
+      if (res && res.structuredContent) {
+        discovered = res.structuredContent.threads || [];
+        statusMsg = `扫描到 ${discovered.length} 个本机 Codex 会话`;
+        render();
+      }
+    } catch (e) { statusMsg = "扫描失败: " + e.message; render(); }
+  }
+
+  async function refreshAll() {
+    try {
+      const res = await sendReq("tools/call", { name: "codex_get_telemetry", arguments: { limit: 60 } });
+      if (res && res.structuredContent) {
+        telemetry = res.structuredContent;
+        if (telemetry.quota) quota = telemetry.quota;
+        render();
+      }
+    } catch (_) {}
+  }
+
+  async function init() {
+    render();
+    try {
+      const initRes = await sendReq("ui/initialize", {
+        protocolVersion: "2026-01-26",
+        appInfo: { name: "local-codex-dashboard", version: "1.0.0" },
+        appCapabilities: {},
+      });
+      if (initRes && initRes.hostContext) applyHostContext(initRes.hostContext);
+      window.parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }, "*");
+      await refreshAll();
+      await refreshQuota(false);
+    } catch (_) {}
+  }
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Runtime data (contains local session mappings, prompt previews, and quota cache)
+data/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments & local env files
+.venv/
+venv/
+.env
+.env.*
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp

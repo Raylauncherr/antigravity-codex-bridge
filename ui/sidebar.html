@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Codex 状态</title>
+<style>
+  :root {
+    --bg: var(--color-background-primary, #13151a);
+    --card: var(--color-background-secondary, #1b1e26);
+    --card2: var(--color-background-tertiary, #242834);
+    --fg: var(--color-text-primary, #eef1f7);
+    --muted: var(--color-text-secondary, #9aa4b5);
+    --border: var(--color-border-primary, rgba(255,255,255,0.1));
+    --g-blue: #4285f4;
+    --g-red: #ea4335;
+    --g-yellow: #fbbc05;
+    --g-green: #34a853;
+    --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--font);
+    font-size: 13px; line-height: 1.45; padding: 10px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 13px 14px; display: grid; gap: 11px;
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .title { font-size: 13px; font-weight: 650; }
+  .muted { color: var(--muted); font-size: 11.5px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    background: var(--card2); color: var(--fg);
+  }
+  .pill.run { color: var(--g-blue); }
+  .pill.ok { color: var(--g-green); }
+  .pill.err { color: var(--g-red); }
+  .hero { display: flex; align-items: center; gap: 12px; }
+  /* Google-style floating mascot orb */
+  .orb-wrap {
+    position: relative; width: 52px; height: 52px; flex: none;
+    display: grid; place-items: center;
+  }
+  .orb-ring {
+    position: absolute; inset: 0; border-radius: 50%; padding: 3px;
+    background: conic-gradient(var(--g-blue), var(--g-red), var(--g-yellow), var(--g-green), var(--g-blue));
+    opacity: 0.7; transition: opacity 0.25s;
+  }
+  .orb-wrap.running { animation: floatBob 2.2s ease-in-out infinite; }
+  .orb-wrap.running .orb-ring { opacity: 1; animation: spinRing 2.4s linear infinite; }
+  .orb-wrap.ok .orb-ring { background: var(--g-green); opacity: 0.9; }
+  .orb-wrap.err .orb-ring { background: var(--g-red); opacity: 0.9; }
+  .orb-inner {
+    position: relative; width: 46px; height: 46px; border-radius: 50%;
+    overflow: hidden; background: var(--card); border: 2px solid var(--card);
+    display: grid; place-items: center; z-index: 1;
+  }
+  .orb-inner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .orb-dot {
+    position: absolute; right: 1px; bottom: 1px; width: 12px; height: 12px;
+    border-radius: 50%; border: 2px solid var(--card); z-index: 2;
+    background: var(--muted);
+  }
+  .orb-wrap.running .orb-dot { background: var(--g-blue); }
+  .orb-wrap.ok .orb-dot { background: var(--g-green); }
+  .orb-wrap.err .orb-dot { background: var(--g-red); }
+  @keyframes spinRing { to { transform: rotate(360deg); } }
+  @keyframes floatBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+  .progress-track { height: 5px; border-radius: 999px; background: var(--card2); overflow: hidden; }
+  .progress-bar {
+    height: 100%; border-radius: 999px; width: 100%;
+    background: linear-gradient(90deg, var(--g-blue), var(--g-green));
+    transition: width 0.3s;
+  }
+  .progress-bar.indet {
+    width: 45%;
+    animation: slideBar 1.4s ease-in-out infinite;
+  }
+  .progress-bar.err { background: var(--g-red); }
+  @keyframes slideBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(240%); } }
+
+  .steps { display: grid; gap: 4px; }
+  .step {
+    display: flex; align-items: center; gap: 7px; padding: 5px 8px;
+    border-radius: 8px; background: var(--card2); font-size: 11.5px; overflow: hidden;
+  }
+  .step-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--g-blue); flex: none; }
+  .step-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    font-family: ui-monospace, Consolas, monospace; font-size: 11px;
+    padding: 3px 7px; border-radius: 6px; background: var(--card2); color: var(--fg);
+    border: 1px solid var(--border); cursor: pointer;
+  }
+  .chip:hover { border-color: var(--g-blue); }
+
+  .idle-box {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border-radius: 10px; background: var(--card2);
+  }
+  .idle-box img { width: 46px; height: 54px; object-fit: contain; border-radius: 8px; flex: none; }
+
+  .quota-strip {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    padding-top: 9px; border-top: 1px solid var(--border);
+  }
+  .q-mini { background: var(--card2); border-radius: 8px; padding: 6px 8px; }
+  .q-bar { height: 4px; border-radius: 999px; background: rgba(255,255,255,0.1); margin-top: 4px; overflow: hidden; }
+  .q-fill { height: 100%; border-radius: 999px; background: var(--g-green); }
+  .q-fill.warn { background: var(--g-yellow); }
+  .q-fill.err { background: var(--g-red); }
+
+  .errbox {
+    padding: 8px 10px; border-radius: 8px; font-size: 11.5px;
+    background: rgba(234,67,53,0.12); color: var(--g-red); word-break: break-word;
+  }
+  button {
+    background: var(--card2); color: var(--fg); border: 1px solid var(--border);
+    border-radius: 7px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+  }
+  button:hover { opacity: 0.85; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(() => {
+  const MASCOT_ORB = "{{MASCOT_ORB_URI}}";
+  const MASCOT_CHIBI = "{{MASCOT_CHIBI_URI}}";
+  let nextId = 1;
+  const pending = new Map();
+  let snapshot = null;
+
+  function applyHostContext(ctx) {
+    if (ctx && ctx.styles && ctx.styles.variables) {
+      for (const [k, v] of Object.entries(ctx.styles.variables)) {
+        document.documentElement.style.setProperty(k, String(v));
+      }
+    }
+  }
+
+  function sendReq(method, params) {
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      window.parent.postMessage({ jsonrpc: "2.0", id, method, params: params || {} }, "*");
+      setTimeout(() => {
+        if (pending.has(id)) { pending.delete(id); reject(new Error("timeout")); }
+      }, 15000);
+    });
+  }
+
+  window.addEventListener("message", (ev) => {
+    const msg = ev.data;
+    if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+    if (msg.id != null && !msg.method) {
+      const p = pending.get(msg.id);
+      if (p) {
+        pending.delete(msg.id);
+        if (msg.error) p.reject(new Error(msg.error.message || "RPC error"));
+        else p.resolve(msg.result);
+      }
+      return;
+    }
+    if (msg.method === "ping" && msg.id != null) {
+      window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+      return;
+    }
+    if (msg.method === "ui/notifications/host-context-changed") applyHostContext(msg.params);
+    if (msg.method === "ui/notifications/tool-result" && msg.params && msg.params.structuredContent) {
+      snapshot = msg.params.structuredContent;
+      render();
+    }
+  });
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, c => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  }
+
+  function fmtDur(ms) {
+    const sec = Math.max(0, Math.round((ms || 0) / 1000));
+    return sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`;
+  }
+
+  function qColor(rem) { return rem <= 15 ? "err" : rem <= 35 ? "warn" : ""; }
+
+  function toFileUri(cwd, rel) {
+    const norm = (cwd.replace(/\\/g, "/").replace(/\/$/, "") + "/" + rel.replace(/\\/g, "/").replace(/^\//, ""));
+    return "file:///" + encodeURI(norm);
+  }
+
+  function render() {
+    const el = document.getElementById("app");
+    if (!snapshot) {
+      el.innerHTML = `<div class="card"><div class="muted">正在连接本地 Codex Bridge...</div></div>`;
+      return;
+    }
+    const active = (snapshot.active_calls || [])[0] || null;
+    const last = (snapshot.history || [])[0] || null;
+    const item = active || last;
+    const isRunning = Boolean(active);
+    const orbCls = isRunning ? "running" : (!item ? "idle" : item.status === "completed" ? "ok" : "err");
+    const statusText = isRunning ? "执行中" : (!item ? "待命中" : item.status === "completed" ? "已完成" : "失败/中断");
+    const pillCls = isRunning ? "run" : (!item ? "" : item.status === "completed" ? "ok" : "err");
+    const steps = (item && item.steps) || [];
+    const files = (item && item.changed_files) || [];
+    const q = snapshot.quota || null;
+    const p5 = q && q.primary ? q.primary.remaining_percent : null;
+    const pw = q && q.secondary ? q.secondary.remaining_percent : null;
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="row">
+          <span class="title">Codex 悬浮监控</span>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="pill ${pillCls}">${esc(statusText)}</span>
+            <button id="refreshBtn">刷新</button>
+          </div>
+        </div>
+
+        <div class="hero">
+          <div class="orb-wrap ${orbCls}" title="本地官方 Codex 状态球">
+            <div class="orb-ring"></div>
+            <div class="orb-inner">
+              ${MASCOT_ORB ? `<img src="${MASCOT_ORB}" alt="Mascot" />` : `<span style="font-size:18px">🐾</span>`}
+            </div>
+            <span class="orb-dot"></span>
+          </div>
+          <div style="min-width:0;flex:1">
+            <div class="row">
+              <span class="title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                ${esc(item ? (item.session_name ? `会话：${item.session_name}` : (item.model || "Codex")) : "随时准备开工")}
+              </span>
+              <span class="muted">${item ? fmtDur(isRunning ? item.elapsed_ms : item.duration_ms) : ""}</span>
+            </div>
+            <div class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px">
+              ${esc(item ? (item.progress_note || item.prompt_preview || item.cwd || "") : "发任务给 Antigravity，拆解后自动路由执行")}
+            </div>
+          </div>
+        </div>
+
+        ${item ? `<div class="progress-track"><div class="progress-bar ${isRunning ? "indet" : (item.status === "completed" ? "" : "err")}"></div></div>` : ""}
+
+        ${!isRunning && MASCOT_CHIBI ? `
+          <div class="idle-box">
+            <img src="${MASCOT_CHIBI}" alt="Chibi" />
+            <div>
+              <div style="font-weight:600;font-size:12px">本地安全模式运行中</div>
+              <div class="muted">今日已调用 ${snapshot.stats ? snapshot.stats.today_calls : 0} 次 · 已绑 ${(snapshot.sessions || []).length} 个命名会话</div>
+            </div>
+          </div>` : ""}
+
+        ${steps.length ? `<div class="steps">${steps.slice(-5).map(s => `
+          <div class="step"><span class="step-dot"></span><span class="step-text">${esc(s.label || s.kind)}</span></div>
+        `).join("")}</div>` : ""}
+
+        ${item && item.error ? `<div class="errbox">${esc(item.error)}</div>` : ""}
+
+        ${files.length ? `<div><div class="muted" style="margin-bottom:5px">改动文件 (${files.length}) · 点击打开</div><div class="chips">${files.slice(0, 8).map(f => `
+          <span class="chip file-chip" data-path="${esc(f.path)}">${esc(f.status)} ${esc(f.path)}</span>`).join("")}</div></div>` : ""}
+
+        <div class="quota-strip">
+          <div class="q-mini">
+            <div class="row"><span class="muted">5h 额度</span><b style="font-size:11.5px">${p5 == null ? "-" : p5 + "%"}</b></div>
+            <div class="q-bar"><div class="q-fill ${p5 == null ? "" : qColor(p5)}" style="width:${p5 == null ? 0 : p5}%"></div></div>
+          </div>
+          <div class="q-mini">
+            <div class="row"><span class="muted">周额度</span><b style="font-size:11.5px">${pw == null ? "-" : pw + "%"}</b></div>
+            <div class="q-bar"><div class="q-fill ${pw == null ? "" : qColor(pw)}" style="width:${pw == null ? 0 : pw}%"></div></div>
+          </div>
+        </div>
+      </div>`;
+
+    const rBtn = document.getElementById("refreshBtn");
+    if (rBtn) rBtn.onclick = () => poll(true);
+    document.querySelectorAll(".file-chip").forEach(chip => {
+      chip.onclick = () => {
+        if (!item || !item.cwd) return;
+        sendReq("com.google.antigravity/toggle-aux-pane", {
+          tabType: "fileView",
+          uri: toFileUri(item.cwd, chip.dataset.path || ""),
+        }).catch(() => {});
+      };
+    });
+  }
+
+  async function poll(withQuota) {
+    try {
+      const res = await sendReq("tools/call", { name: "codex_get_telemetry", arguments: { limit: 10 } });
+      if (res && res.structuredContent) { snapshot = res.structuredContent; render(); }
+      if (withQuota) {
+        const qr = await sendReq("tools/call", { name: "codex_app_quota", arguments: { force: false } });
+        if (qr && qr.structuredContent && snapshot) { snapshot.quota = qr.structuredContent; render(); }
+      }
+    } catch (_) {}
+  }
+
+  async function init() {
+    render();
+    try {
+      const initRes = await sendReq("ui/initialize", {
+        protocolVersion: "2026-01-26",
+        appInfo: { name: "local-codex-sidebar", version: "1.0.0" },
+        appCapabilities: {},
+      });
+      if (initRes && initRes.hostContext) applyHostContext(initRes.hostContext);
+      window.parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }, "*");
+      await poll(true);
+      setInterval(() => poll(false), 2500);
+    } catch (_) {}
+  }
+  init();
+})();
+</script>
+</body>
+</html>
