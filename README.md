@@ -1,10 +1,16 @@
-# Local Antigravity ↔ Official Codex MCP Bridge
+<p align="center">
+  <img src="assets/banner_mascot.jpg" alt="Antigravity Codex Bridge Mascot" width="180" />
+</p>
 
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero%20(Stdlib%20Only)-2ea44f)](#安全与隐私边界可逐行审计)
-[![Transport: Local Stdio](https://img.shields.io/badge/Transport-Local%20Stdio%20Only-0969da)](#架构原理)
-[![Proxy: None](https://img.shields.io/badge/Reverse%20Proxy-None-2ea44f)](#安全与隐私边界可逐行审计)
+<h1 align="center">Local Antigravity ↔ Official Codex MCP Bridge</h1>
+
+<p align="center">
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" /></a>
+  <a href="#安全与隐私边界可逐行审计"><img src="https://img.shields.io/badge/Dependencies-Zero%20(Stdlib%20Only)-2ea44f" alt="Dependencies: Zero" /></a>
+  <a href="#核心亮点"><img src="https://img.shields.io/badge/Transport-Local%20Stdio%20Only-0969da" alt="Transport: Local Stdio" /></a>
+  <a href="#安全与隐私边界可逐行审计"><img src="https://img.shields.io/badge/Reverse%20Proxy-None-2ea44f" alt="Proxy: None" /></a>
+</p>
 
 一个**纯本地、零第三方依赖、零反代**的 MCP（Model Context Protocol）通信桥，让 **Antigravity（Gemini）** 直接通过本机标准输入输出管道（`stdio`）调度官方 **OpenAI Codex（ChatGPT）**，并内置实时状态侧边栏与全局监控面板。
 
@@ -119,7 +125,7 @@ python -m unittest discover -s tests -v
     "local-codex": {
       "command": "python",
       "args": [
-        "/absolute/path/to/local-codex-bridge/run_server.py"
+        "/absolute/path/to/antigravity-codex-bridge/run_server.py"
       ],
       "env": {
         "CODEX_BRIDGE_LOG_CONTENT": "1"

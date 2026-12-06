@@ -3,7 +3,7 @@
     "local-codex": {
       "command": "python",
       "args": [
-        "/path/to/local-codex-bridge/run_server.py"
+        "/path/to/antigravity-codex-bridge/run_server.py"
       ],
       "env": {
         "CODEX_BRIDGE_LOG_CONTENT": "1"
