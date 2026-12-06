@@ -15,6 +15,7 @@ if str(ROOT) not in sys.path:
 
 from bridge.sessions import SessionRegistry
 from bridge.telemetry import TelemetryStore
+import install
 import run_server
 
 
@@ -35,7 +36,7 @@ FORBIDDEN_NET_MODULES = {
 
 class TestSecurityBoundaries(unittest.TestCase):
     def test_no_network_imports_in_python_source(self) -> None:
-        py_files = [ROOT / "run_server.py", *(ROOT / "bridge").glob("*.py")]
+        py_files = [ROOT / "run_server.py", ROOT / "install.py", *(ROOT / "bridge").glob("*.py")]
         for path in py_files:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             for node in ast.walk(tree):
@@ -108,6 +109,38 @@ class TestSessionRegistryAndTelemetry(unittest.TestCase):
             c = CodexBridgeClient(data_dir=Path(td))
             self.assertTrue(c.auto_release)
             self.assertFalse(c._release_if_idle())  # no proc running -> False safely
+
+
+class TestInstaller(unittest.TestCase):
+    def test_install_preserves_existing_servers_and_uninstalls_cleanly(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory() as td:
+            cfg = Path(td) / "config" / "mcp_config.json"
+            cfg.parent.mkdir(parents=True, exist_ok=True)
+            cfg.write_text(
+                json.dumps({"mcpServers": {"other-tool": {"command": "node", "args": ["a.js"]}}}),
+                encoding="utf-8",
+            )
+
+            res = install.install_to_config(cfg, log_content=False)
+            self.assertTrue(Path(res["backup_path"]).is_file())
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+            self.assertIn("other-tool", data["mcpServers"])
+            self.assertIn("local-codex", data["mcpServers"])
+            self.assertEqual(data["mcpServers"]["local-codex"]["env"]["CODEX_BRIDGE_LOG_CONTENT"], "0")
+
+            un = install.uninstall_from_config(cfg)
+            self.assertTrue(un["removed"])
+            after = json.loads(cfg.read_text(encoding="utf-8"))
+            self.assertIn("other-tool", after["mcpServers"])
+            self.assertNotIn("local-codex", after["mcpServers"])
+
+    def test_dry_run_does_not_write_file(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            cfg = Path(td) / "mcp_config.json"
+            res = install.install_to_config(cfg, dry_run=True)
+            self.assertTrue(res["dry_run"])
+            self.assertFalse(cfg.exists())
 
 
 if __name__ == "__main__":

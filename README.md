@@ -103,21 +103,35 @@ flowchart LR
 
 > **平台兼容性**：Windows 支持自动探测 `WindowsApps` 安装路径、PowerShell `Get-AppxPackage`、`~/.codex/config.toml` 与 `PATH`；macOS / Linux 可通过 `PATH` 中的 `codex` 或环境变量 `CODEX_BIN` 自动定位。
 
-### 1. 克隆项目
+### 1. 获取项目
 ```bash
 git clone https://github.com/Raylauncherr/antigravity-codex-bridge.git
 cd antigravity-codex-bridge
 ```
+> 不会用 Git 的朋友也可以直接点击仓库右上角绿色 **Code → Download ZIP** 解压到任意不含中文空格的稳定目录。
 
-### 2. 环境自检与单元测试
-```bash
-python run_server.py --doctor
-python -m unittest discover -s tests -v
-```
-当 `--doctor` 输出 `"ok": true` 且全部单元测试通过，即表示本机官方 Codex 与桥接层就绪。
+### 2. 一键安装（推荐，30 秒搞定）
+本项目内置零依赖一键安装脚本，会自动识别你的 Python 与项目路径、安全备份原有配置、写入 Antigravity 全局配置 `~/.gemini/config/mcp_config.json`，并自动执行官方 Codex 连通性自检：
 
-### 3. 配置到 Antigravity MCP
-参考 [`mcp_config.example.json`](mcp_config.example.json)，在你的 Antigravity MCP 配置中加入：
+- **Windows 用户**：直接双击文件夹里的 **`install.bat`**（或在终端运行 `python install.py`）
+- **macOS / Linux 用户**：在终端运行 `python3 install.py`
+
+看到自检通过提示后，**退出并重新打开 Antigravity** 即可直接使用！
+
+> **实用可选参数**：
+> - 严格隐私模式（不落盘提示词/回复摘要）：`python install.py --no-content-log`
+> - 预览但不修改文件：`python install.py --dry-run`
+> - 一键卸载配置：`python install.py --uninstall`
+
+### 3. 开始使用
+重启 Antigravity 后，你会看到内置的 **`Codex 控制台`** 与右侧 **`Codex 状态`** 面板，直接用自然语言跟 Antigravity 对话即可：
+- 「帮我扫描一下本机 Codex 的历史会话，把主项目那个绑定为 `工程推进`」
+- 「你先拆解一下这个需求，然后交给 Codex 在当前目录里实现并跑完测试，最后你再帮我审查」
+
+<details>
+<summary>其他 MCP 客户端 / 手动配置方式（点击展开）</summary>
+
+参考 [`mcp_config.example.json`](mcp_config.example.json)，在你的 MCP 配置文件（Antigravity 为 `~/.gemini/config/mcp_config.json`）的 `mcpServers` 中加入：
 
 ```json
 {
@@ -135,7 +149,15 @@ python -m unittest discover -s tests -v
 }
 ```
 
-> 如需严格禁止本地日志记录任何提示词/回复摘要，将 `CODEX_BRIDGE_LOG_CONTENT` 设为 `"0"` 即可。
+> **Windows 手动配置注意**：JSON 中反斜杠必须双写（例如 `"D:\\antigravity-codex-bridge\\run_server.py"`）。
+>
+> 手动自检与单元测试命令：
+> ```bash
+> python run_server.py --doctor
+> python -m unittest discover -s tests -v
+> ```
+
+</details>
 
 ---
 
@@ -157,6 +179,8 @@ python -m unittest discover -s tests -v
 
 ```text
 .
+├── install.py               # 零依赖一键安装/卸载脚本（自动写入 Antigravity 配置并自检）
+├── install.bat              # Windows 双击一键安装入口
 ├── run_server.py            # 零依赖 stdio MCP 服务端入口与并发调度
 ├── bridge/
 │   ├── client.py            # 官方 codex app-server --stdio 通信客户端与任务管理
